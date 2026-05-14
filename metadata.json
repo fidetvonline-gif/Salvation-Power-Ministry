@@ -1,0 +1,13 @@
+{
+  "name": "Salvation Power Ministry",
+  "description": "A modern, mobile-friendly church website for Salvation Power Ministry, featuring sermons, events, live streaming, and the Rev. Jackson Foundation.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "Firebase",
+    "Generative AI",
+    "Live Streaming",
+    "Donations"
+  ]
+}

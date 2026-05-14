@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "Sermon": {
+      "title": "Sermon",
+      "description": "A recording or script of a church sermon",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "speaker": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "videoUrl": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "summary": { "type": "string" },
+        "category": { "type": "string" }
+      },
+      "required": ["title", "speaker", "date"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A church event or program",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "registrationLink": { "type": "string" }
+      },
+      "required": ["title", "date"]
+    },
+    "Devotional": {
+      "title": "Devotional",
+      "description": "Daily spiritual message",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "bibleVerse": { "type": "string" }
+      },
+      "required": ["title", "body", "date"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "A financial contribution record",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["tithe", "offering", "foundation", "general"] },
+        "donorName": { "type": "string" },
+        "donorEmail": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["amount", "type", "date"]
+    },
+    "FoundationProject": {
+      "title": "Foundation Project",
+      "description": "A project under the Rev. Jackson Foundation",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "targetGoal": { "type": "number" },
+        "currentAmount": { "type": "number" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["title", "description"]
+    },
+    "ChurchInfo": {
+      "title": "Church Info",
+      "description": "General settings and info for the church",
+      "type": "object",
+      "properties": {
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "googleMapUrl": { "type": "string" },
+        "serviceTimes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/sermons/{id}": { "schema": "Sermon", "description": "Collection of sermons" },
+    "/events/{id}": { "schema": "Event", "description": "Collection of upcoming and past events" },
+    "/devotionals/{id}": { "schema": "Devotional", "description": "Daily devotionals" },
+    "/donations/{id}": { "schema": "Donation", "description": "Donation records (Strictly protected)" },
+    "/foundation_projects/{id}": { "schema": "FoundationProject", "description": "Rev. Jackson Foundation projects" },
+    "/config/church_info": { "schema": "ChurchInfo", "description": "Singleton configuration for church details" }
+  }
+}

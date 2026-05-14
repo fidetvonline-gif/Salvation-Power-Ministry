@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      // For MVP, we'll allow a specific admin email or check a dedicated admins collection
+      // Users can be marked as admins manually in the console or via a custom claim (not used here)
+      // Here we check if the user exists in a /admins/{uid} collection
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Global helper for ID validation
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Sermon rules
+    match /sermons/{sermonId} {
+      allow read: if true; // Publicly readable
+      allow write: if isAdmin();
+    }
+
+    // Event rules
+    match /events/{eventId} {
+      allow read: if true; // Publicly readable
+      allow write: if isAdmin();
+    }
+
+    // Devotional rules
+    match /devotionals/{devotionalId} {
+      allow read: if true; // Publicly readable
+      allow write: if isAdmin();
+    }
+
+    // Foundation Project rules
+    match /foundation_projects/{projectId} {
+      allow read: if true; // Publicly readable
+      allow write: if isAdmin();
+    }
+
+    // Church Info (config)
+    match /config/church_info {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Donation records - Strictly protected
+    match /donations/{donationId} {
+      allow create: if true; // Anyone can donate (unauthenticated or authenticated)
+      allow read, update, delete: if isAdmin(); // Only admins can see donation history
+    }
+    
+    // Admin collection itself
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && request.auth.uid == adminId;
+      allow write: if false; // Only manageable via Firebase Console or special script
+    }
+  }
+}
