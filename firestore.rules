@@ -58,6 +58,18 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin(); // Only admins can see donation history
     }
     
+    // Prayer Request rules
+    match /prayer_requests/{requestId} {
+      allow create: if true; // Anyone can submit
+      allow read, delete: if isAdmin(); // Only admins can manage
+    }
+    
+    // Testimony rules
+    match /testimonies/{testimonyId} {
+      allow create: if true; // Anyone can submit
+      allow read, delete: if isAdmin(); // Only admins can manage
+    }
+    
     // Admin collection itself
     match /admins/{adminId} {
       allow read: if isSignedIn() && request.auth.uid == adminId;

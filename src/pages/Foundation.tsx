@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Info, Heart, Briefcase, Users, HandHeart, Play, X } from 'lucide-react';
 import { churchService } from '../services/churchService';
 import { FoundationProject } from '../types';
+import { getEmbedUrl } from '../lib/video';
 
 export function Foundation() {
   const [projects, setProjects] = useState<FoundationProject[]>([]);
@@ -18,14 +19,6 @@ export function Foundation() {
     };
     fetchProjects();
   }, []);
-
-  const getEmbedUrl = (url: string) => {
-    if (url.includes('youtube.com/embed') || url.includes('supabase')) return url;
-    const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
-    const match = url.match(regExp);
-    const videoId = (match && match[7].length === 11) ? match[7] : null;
-    return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
-  };
 
   return (
     <div className="pt-20 bg-[#0A0A0B] min-h-screen">
@@ -206,7 +199,7 @@ export function Foundation() {
                 <video src={selectedVideo.url} controls autoPlay className="w-full h-full" />
               ) : (
                 <iframe
-                  src={getEmbedUrl(selectedVideo.url)}
+                  src={getEmbedUrl(selectedVideo.url)!}
                   className="w-full h-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

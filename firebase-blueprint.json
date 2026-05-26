@@ -67,6 +67,29 @@
       },
       "required": ["title", "description"]
     },
+    "PrayerRequest": {
+      "title": "Prayer Request",
+      "description": "User submitted prayer request",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "request": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "request", "createdAt"]
+    },
+    "DonationGoal": {
+      "title": "Donation Goal",
+      "description": "Ministry's monthly donation goal",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "currentAmount": { "type": "number" },
+        "targetAmount": { "type": "number" }
+      },
+      "required": ["title", "currentAmount", "targetAmount"]
+    },
     "ChurchInfo": {
       "title": "Church Info",
       "description": "General settings and info for the church",
@@ -89,6 +112,10 @@
     "/devotionals/{id}": { "schema": "Devotional", "description": "Daily devotionals" },
     "/donations/{id}": { "schema": "Donation", "description": "Donation records (Strictly protected)" },
     "/foundation_projects/{id}": { "schema": "FoundationProject", "description": "Rev. Jackson Foundation projects" },
-    "/config/church_info": { "schema": "ChurchInfo", "description": "Singleton configuration for church details" }
+    "/config/church_info": { "schema": "ChurchInfo", "description": "Singleton configuration for church details" },
+    "/config/donation_goal": { "schema": "DonationGoal", "description": "Singleton configuration for monthly donation goal" },
+    "/prayer_requests/{id}": { "schema": "PrayerRequest", "description": "User submitted prayer requests" },
+    "/testimonies/{id}": { "schema": "Testimony", "description": "User submitted testimonies" }
   }
 }
+

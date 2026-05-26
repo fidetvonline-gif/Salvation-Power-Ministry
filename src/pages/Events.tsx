@@ -112,9 +112,9 @@ export function Events() {
            </h2>
            <div className="space-y-0 border-t border-l border-white/10">
               {[
-                { day: 'Sundays', time: '8:00 AM', name: 'Divine Dominion Service' },
-                { day: 'Wednesdays', time: '5:00 PM', name: 'Solution Hour / Midweek Service' },
-                { day: 'Saturdays', time: '4:00 PM', name: 'Youth / Choir Practice' },
+                { day: 'MONDAY', time: '09:00 AM - 12:00 PM', name: 'Counseling' },
+                { day: 'WEDNESDAY', time: '10:00 AM - 04:00 PM', name: 'Prophetic Encounter' },
+                { day: 'SATURDAY', time: '09:00 AM - 12:00 PM', name: 'Counseling' },
               ].map((p, i) => (
                 <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-8 border-r border-b border-white/10 hover:bg-[#0A0A0B] transition-colors group">
                    <div className="space-y-2">

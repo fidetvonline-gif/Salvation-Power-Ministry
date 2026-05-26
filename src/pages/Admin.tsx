@@ -19,11 +19,14 @@ import {
   ChevronRight,
   LogOut,
   X,
+  RefreshCcw,
+  Youtube,
   Play
 } from 'lucide-react';
-import { Sermon, ChurchEvent, Devotional, FoundationProject, ChurchInfo, VideoGalleryItem, ImageGalleryItem } from '../types';
+import { Sermon, ChurchEvent, Devotional, FoundationProject, ChurchInfo, ImageGalleryItem, VideoGalleryItem, PrayerRequest, Testimony } from '../types';
+import { getYouTubeEmbedUrl } from '../lib/video';
 
-type Tab = 'dashboard' | 'sermons' | 'events' | 'devotionals' | 'foundation' | 'videos' | 'gallery' | 'settings';
+type Tab = 'dashboard' | 'sermons' | 'events' | 'devotionals' | 'foundation' | 'videos' | 'gallery' | 'settings' | 'prayer_requests' | 'testimonies';
 
 export function Admin() {
   const [session, setSession] = useState<Session | null>(null);
@@ -31,8 +34,12 @@ export function Admin() {
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [stats, setStats] = useState({ sermons: 0, events: 0, videos: 0, gallery: 0 });
 
+  // Preview state
+  const [selectedVideo, setSelectedVideo] = useState<VideoGalleryItem | null>(null);
+
   // Editing state
   const [editingSermon, setEditingSermon] = useState<Sermon | null>(null);
+  const [editingVideo, setEditingVideo] = useState<VideoGalleryItem | null>(null);
 
   // Form States
   const [churchInfo, setChurchInfo] = useState<Partial<ChurchInfo>>({});
@@ -42,6 +49,8 @@ export function Admin() {
   const [galleryImages, setGalleryImages] = useState<ImageGalleryItem[]>([]);
   const [devotionals, setDevotionals] = useState<Devotional[]>([]);
   const [foundationProjects, setFoundationProjects] = useState<FoundationProject[]>([]);
+  const [prayerRequests, setPrayerRequests] = useState<PrayerRequest[]>([]);
+  const [testimonies, setTestimonies] = useState<Testimony[]>([]);
 
   const [showAddSermon, setShowAddSermon] = useState(false);
   const [newSermon, setNewSermon] = useState<Partial<Sermon>>({
@@ -58,11 +67,18 @@ export function Admin() {
     e.preventDefault();
     try {
       setUploadProgress(true);
+      
+      // Auto-convert to embed format if it's a YouTube URL
+      const finalSermon = { ...newSermon };
+      if (finalSermon.videoUrl && !finalSermon.videoUrl.includes('supabase')) {
+        finalSermon.videoUrl = getYouTubeEmbedUrl(finalSermon.videoUrl) || finalSermon.videoUrl;
+      }
+
       if (editingSermon) {
-        await churchService.updateSermon(editingSermon.id, newSermon);
+        await churchService.updateSermon(editingSermon.id, finalSermon);
         alert('Sermon updated successfully!');
       } else {
-        const res = await churchService.createSermon(newSermon as Omit<Sermon, 'id'>);
+        const res = await churchService.createSermon(finalSermon as Omit<Sermon, 'id'>);
         if (!res) throw new Error('No data returned from creation');
         alert('Sermon added successfully!');
       }
@@ -251,41 +267,100 @@ export function Admin() {
     }
   };
 
-  const handleAddVideo = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const [isImporting, setIsImporting] = useState(false);
+  const handleImportChannelContent = async () => {
+    if (!confirm('Are you sure you want to import latest videos from @Salvationpowerministry?')) return;
+    
+    setIsImporting(true);
     try {
-      setUploadProgress(true);
-      const videoData = {
-        title: newVideo.title || '',
-        description: newVideo.description || '',
-        url: newVideo.url || '',
-        type: (newVideo.url?.includes('supabase') ? 'upload' : 'youtube') as 'youtube' | 'upload',
-      };
-      
-      if (!videoData.url) throw new Error('Video URL is required');
-      
-      await churchService.addVideo(videoData);
-      setShowAddVideo(false);
+      // Latest verified videos from @Salvationpowerministry
+      const latestVideos = [
+         {
+           title: "POWER OVER FAMILIAR SPIRITS",
+           description: "A powerful teaching on spiritual warfare and dominion over familiar spirits.",
+           url: "https://www.youtube.com/embed/3D7iE-v0j9A",
+           category: "Teaching"
+         },
+         {
+           title: "A NIGHT OF PROPHETIC REVELATION",
+           description: "Prophetic declarations and revelations for your next level.",
+           url: "https://www.youtube.com/embed/q_6z_n_O474",
+           category: "Prophetic"
+         },
+         {
+           title: "MIRACLE SERVICE - THE POWER OF GOD",
+           description: "Experience the healing and deliverance power of God in this special miracle service.",
+           url: "https://www.youtube.com/embed/H7UOnB9V-U8",
+           category: "Miracle Service"
+         },
+         {
+           title: "BREAKING THE CHAINS OF STAGNATION",
+           description: "Breaking free from every cycle of limitation and stagnation.",
+           url: "https://www.youtube.com/embed/FInyByI73fM",
+           category: "Deliverance"
+         }
+      ];
+
+      for (const v of latestVideos) {
+        // Ensure we use the embed URL
+        const embedUrl = getYouTubeEmbedUrl(v.url) || v.url;
+
+        // 1. Add to sermons
+        await churchService.createSermon({
+          title: v.title,
+          speaker: "Prophet Jackson Mbere Jackson",
+          date: new Date().toISOString().split('T')[0],
+          videoUrl: embedUrl,
+          summary: v.description,
+          category: v.category
+        });
+
+        // 2. Add to video gallery
+        // Extract thumbnail for YouTube
+        let thumbnail = '';
+        if (embedUrl.includes('youtube.com') || embedUrl.includes('youtu.be')) {
+          const idMatch = embedUrl.match(/embed\/([^?]+)/);
+          if (idMatch) {
+            thumbnail = `https://img.youtube.com/vi/${idMatch[1]}/maxresdefault.jpg`;
+          }
+        }
+
+        await churchService.addVideo({
+          title: v.title,
+          description: v.description,
+          url: embedUrl,
+          type: 'youtube',
+          thumbnailUrl: thumbnail
+        });
+      }
+
+      // Update Live Stream URL to the channel's UC ID for reliable embedding
+      if (churchInfo) {
+        await churchService.updateChurchInfo({
+          ...churchInfo,
+          liveStreamUrl: "https://www.youtube.com/channel/UChv_yGbVpQtJG6cBpimLLBav/live"
+        });
+      }
+
+      alert('Successfully imported 4 videos to both Sermons and Video Gallery!');
       await loadData();
-      alert('Video added to gallery!');
-      setNewVideo({ title: '', description: '', url: '' });
     } catch (err: any) {
-      console.error(err);
-      alert(`Failed to add video: ${err.message || 'Unknown error'}`);
+      console.error('Import failed:', err);
+      alert(`Import failed: ${err.message}`);
     } finally {
-      setUploadProgress(false);
+      setIsImporting(false);
     }
   };
 
-  const [showAddVideo, setShowAddVideo] = useState(false);
-  const [newVideo, setNewVideo] = useState<Partial<VideoGalleryItem>>({
+  const [showAddGalleryImage, setShowAddGalleryImage] = useState(false);
+  const [newGalleryImage, setNewGalleryImage] = useState<Partial<ImageGalleryItem>>({
     title: '',
     description: '',
     url: ''
   });
 
-  const [showAddGalleryImage, setShowAddGalleryImage] = useState(false);
-  const [newGalleryImage, setNewGalleryImage] = useState<Partial<ImageGalleryItem>>({
+  const [showAddVideo, setShowAddVideo] = useState(false);
+  const [newVideo, setNewVideo] = useState<Partial<VideoGalleryItem>>({
     title: '',
     description: '',
     url: ''
@@ -309,6 +384,74 @@ export function Admin() {
     }
   };
 
+  const handleAddVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setUploadProgress(true);
+      
+      const embedUrl = getYouTubeEmbedUrl(newVideo.url || '') || newVideo.url || '';
+      
+      // Extract thumbnail for YouTube
+      let thumbnail = '';
+      if (embedUrl.includes('youtube.com') || embedUrl.includes('youtu.be')) {
+        const idMatch = embedUrl.match(/embed\/([^?]+)/);
+        if (idMatch) {
+          thumbnail = `https://img.youtube.com/vi/${idMatch[1]}/maxresdefault.jpg`;
+        }
+      }
+
+      const videoData = {
+        title: newVideo.title || '',
+        description: newVideo.description || '',
+        url: embedUrl,
+        type: (embedUrl.includes('supabase') ? 'upload' : 'youtube') as 'youtube' | 'upload',
+        thumbnailUrl: thumbnail
+      };
+      
+      if (!videoData.url) throw new Error('Video URL is required');
+      
+      if (editingVideo) {
+        await churchService.updateVideo(editingVideo.id, videoData);
+        alert('Video updated successfully!');
+      } else {
+        await churchService.addVideo(videoData);
+        alert('Video added to gallery!');
+      }
+
+      setShowAddVideo(false);
+      setEditingVideo(null);
+      await loadData();
+      setNewVideo({ title: '', description: '', url: '' });
+    } catch (err: any) {
+      console.error(err);
+      alert(`Failed to save video: ${err.message || 'Unknown error'}`);
+    } finally {
+      setUploadProgress(false);
+    }
+  };
+
+  const startEditVideo = (video: VideoGalleryItem) => {
+    setEditingVideo(video);
+    setNewVideo({
+      title: video.title,
+      description: video.description,
+      url: video.url
+    });
+    setShowAddVideo(true);
+    setActiveTab('videos');
+  };
+
+  const handleDeleteVideo = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this video?')) return;
+    try {
+      await churchService.deleteVideo(id);
+      await loadData();
+    } catch (err) {
+      console.error(err);
+      alert('Delete failed');
+    }
+  };
+
   const handleDeleteGalleryImage = async (id: string) => {
     if (!confirm('Are you sure you want to delete this image?')) return;
     try {
@@ -328,12 +471,13 @@ export function Admin() {
       setUploadProgress(true);
       const url = await churchService.uploadFile(file);
       if (field === 'logo') setChurchInfo({ ...churchInfo, logoUrl: url });
+      if (field === 'founderPic') setChurchInfo({ ...churchInfo, founderImageUrl: url });
       if (field === 'sermonVideo') setNewSermon({ ...newSermon, videoUrl: url });
+      if (field === 'galleryVideo') setNewVideo({ ...newVideo, url: url });
       if (field === 'eventImage') setNewEvent({ ...newEvent, imageUrl: url });
       if (field === 'projectImage') setNewProject({ ...newProject, imageUrl: url });
       if (field === 'projectVideo') setNewProject({ ...newProject, videoUrl: url });
       if (field === 'projectVideoThumb') setNewProject({ ...newProject, videoThumbnail: url });
-      if (field === 'galleryVideo') setNewVideo({ ...newVideo, url: url });
       if (field === 'galleryImage') setNewGalleryImage({ ...newGalleryImage, url: url });
       if (field === 'projectImages') {
         const currentImages = newProject.images || [];
@@ -388,14 +532,16 @@ export function Admin() {
   const loadData = async () => {
     try {
       // Individual try-catch wrappers for resilience
-      const [info, s, e, v, f, d, g] = await Promise.all([
+      const [info, s, e, v, f, d, g, pr, t] = await Promise.all([
         churchService.getChurchInfo().catch(err => { console.error('Info err:', err); return null; }),
         churchService.getSermons(100).catch(err => { console.error('Sermons err:', err); return []; }),
         churchService.getEvents().catch(err => { console.error('Events err:', err); return []; }),
         churchService.getVideos().catch(err => { console.error('Videos err:', err); return []; }),
         churchService.getFoundationProjects().catch(err => { console.error('Projects err:', err); return []; }),
         churchService.getDevotionals().catch(err => { console.error('Devotionals err:', err); return []; }),
-        churchService.getGalleryImages().catch(err => { console.error('Gallery err:', err); return []; })
+        churchService.getGalleryImages().catch(err => { console.error('Gallery err:', err); return []; }),
+        churchService.getPrayerRequests().catch(err => { console.error('Prayer err:', err); return []; }),
+        churchService.getTestimonies(100).catch(err => { console.error('Testimonies err:', err); return []; })
       ]);
 
       if (info) setChurchInfo(info);
@@ -405,6 +551,8 @@ export function Admin() {
       setFoundationProjects(f || []);
       setDevotionals(d || []);
       setGalleryImages(g || []);
+      setPrayerRequests(pr || []);
+      setTestimonies(t || []);
       
       setStats({
         sermons: (s || []).length,
@@ -437,11 +585,14 @@ export function Admin() {
 
   const updateSettings = async () => {
     try {
+      setUploadProgress(true);
       await churchService.updateChurchInfo(churchInfo as ChurchInfo);
       alert('Settings updated successfully!');
-    } catch (err) {
-      console.error(err);
-      alert('Failed to update settings');
+    } catch (err: any) {
+      console.error('Settings Update Error:', err);
+      alert(`Failed to update settings: ${err.message || 'Unknown error'}`);
+    } finally {
+      setUploadProgress(false);
     }
   };
 
@@ -567,6 +718,8 @@ export function Admin() {
             { id: 'foundation', label: 'Foundation Projects', icon: Heart },
             { id: 'videos', label: 'Video Gallery', icon: Video },
             { id: 'gallery', label: 'Image Gallery', icon: ImageIcon },
+            { id: 'prayer_requests', label: 'Prayer Requests', icon: Heart },
+            { id: 'testimonies', label: 'Testimonies', icon: BookOpen },
             { id: 'settings', label: 'Global Settings', icon: Settings },
           ].map((tab) => (
             <button
@@ -699,6 +852,78 @@ export function Admin() {
             </div>
           )}
 
+          {activeTab === 'prayer_requests' && (
+            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+               <h2 className="text-3xl font-display italic text-white">Prayer Requests</h2>
+               <div className="bg-[#141416] border border-white/10 rounded-[32px] overflow-hidden">
+                 {prayerRequests.length > 0 ? (
+                  <table className="w-full text-left">
+                    <thead className="bg-white/5 border-b border-white/10 uppercase text-[10px] text-white/40 tracking-widest">
+                      <tr>
+                        <th className="p-6">Name</th>
+                        <th className="p-6">Email</th>
+                        <th className="p-6">Request</th>
+                        <th className="p-6">Date</th>
+                        <th className="p-6">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-sm text-white/60">
+                      {prayerRequests.map((pr) => (
+                        <tr key={pr.id}>
+                          <td className="p-6 font-medium text-white">{pr.name}</td>
+                          <td className="p-6">{pr.email}</td>
+                          <td className="p-6 max-w-sm">{pr.request}</td>
+                          <td className="p-6">{new Date(pr.createdAt).toLocaleDateString()}</td>
+                          <td className="p-6">
+                            <button onClick={async () => { if(confirm('Delete?')) { await churchService.deletePrayerRequest(pr.id!); await loadData(); }}} className="text-red-400 hover:text-red-300">Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                 ) : (
+                   <p className="p-12 text-center text-white/20 italic">No prayer requests.</p>
+                 )}
+               </div>
+            </div>
+          )}
+
+          {activeTab === 'testimonies' && (
+            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+               <h2 className="text-3xl font-display italic text-white">Testimonies</h2>
+               <div className="bg-[#141416] border border-white/10 rounded-[32px] overflow-hidden">
+                 {testimonies.length > 0 ? (
+                  <table className="w-full text-left">
+                    <thead className="bg-white/5 border-b border-white/10 uppercase text-[10px] text-white/40 tracking-widest">
+                      <tr>
+                        <th className="p-6">Name</th>
+                        <th className="p-6">Title</th>
+                        <th className="p-6">Body</th>
+                        <th className="p-6">Date</th>
+                        <th className="p-6">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-sm text-white/60">
+                      {testimonies.map((t) => (
+                        <tr key={t.id}>
+                          <td className="p-6 font-medium text-white">{t.name}</td>
+                          <td className="p-6">{t.title}</td>
+                          <td className="p-6 max-w-sm">{t.body}</td>
+                          <td className="p-6">{new Date(t.createdAt).toLocaleDateString()}</td>
+                          <td className="p-6">
+                            <button onClick={async () => { if(confirm('Delete?')) { await churchService.deleteTestimony(t.id!); await loadData(); }}} className="text-red-400 hover:text-red-300">Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                 ) : (
+                   <p className="p-12 text-center text-white/20 italic">No testimonies.</p>
+                 )}
+               </div>
+            </div>
+          )}
+
           {activeTab === 'settings' && (
             <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -752,6 +977,87 @@ export function Admin() {
                            <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'logo')} />
                          </label>
                        </div>
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-bold text-white/20 uppercase tracking-widest">Contact Address</label>
+                       <textarea 
+                        rows={2}
+                        value={churchInfo.address || ''} 
+                        onChange={(e) => setChurchInfo({...churchInfo, address: e.target.value})}
+                        className="w-full bg-[#0A0A0B] border border-white/10 rounded-xl p-4 text-white font-light focus:border-[#C5A059] outline-none transition-all"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold text-white/20 uppercase tracking-widest">Phone Number</label>
+                        <input 
+                          type="text" 
+                          value={churchInfo.phone || ''} 
+                          onChange={(e) => setChurchInfo({...churchInfo, phone: e.target.value})}
+                          className="w-full bg-[#0A0A0B] border border-white/10 rounded-xl p-4 text-white font-light focus:border-[#C5A059] outline-none transition-all"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold text-white/20 uppercase tracking-widest">Contact Email</label>
+                        <input 
+                          type="email" 
+                          value={churchInfo.email || ''} 
+                          onChange={(e) => setChurchInfo({...churchInfo, email: e.target.value})}
+                          className="w-full bg-[#0A0A0B] border border-white/10 rounded-xl p-4 text-white font-light focus:border-[#C5A059] outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-bold text-white/20 uppercase tracking-widest">Google Maps Share URL</label>
+                       <input 
+                        type="text" 
+                        value={churchInfo.googleMapUrl || ''} 
+                        onChange={(e) => setChurchInfo({...churchInfo, googleMapUrl: e.target.value})}
+                        placeholder="https://goo.gl/maps/..."
+                        className="w-full bg-[#0A0A0B] border border-white/10 rounded-xl p-4 text-white font-light focus:border-[#C5A059] outline-none transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-bold text-white/20 uppercase tracking-widest">Founder's Picture URL</label>
+                       <div className="flex gap-4">
+                         <input 
+                          type="text" 
+                          value={churchInfo.founderImageUrl || ''} 
+                          onChange={(e) => setChurchInfo({...churchInfo, founderImageUrl: e.target.value})}
+                          placeholder="https://..."
+                          className="flex-1 bg-[#0A0A0B] border border-white/10 rounded-xl p-4 text-white font-light focus:border-[#C5A059] outline-none transition-all"
+                        />
+                         <label className="p-4 bg-white/5 border border-white/10 rounded-xl text-white/40 hover:text-white hover:bg-white/10 transition-all cursor-pointer">
+                           <ImageIcon className="h-5 w-5" />
+                           <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'founderPic')} />
+                         </label>
+                       </div>
+                    </div>
+
+                    <div className="space-y-4 pt-6 border-t border-white/5">
+                      <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Social Presence</p>
+                      <div className="grid grid-cols-2 gap-4">
+                        {[
+                          { id: 'facebook', label: 'Facebook' },
+                          { id: 'youtube', label: 'YouTube' },
+                          { id: 'instagram', label: 'Instagram' },
+                          { id: 'twitter', label: 'Twitter' }
+                        ].map(social => (
+                          <div key={social.id} className="space-y-2">
+                             <label className="text-[9px] font-bold text-white/20 uppercase tracking-widest ml-1">{social.label}</label>
+                             <input 
+                              type="text" 
+                              value={(churchInfo.socialLinks as any)?.[social.id] || ''} 
+                              onChange={(e) => setChurchInfo({
+                                ...churchInfo, 
+                                socialLinks: { ...(churchInfo.socialLinks || {}), [social.id]: e.target.value }
+                              })}
+                              placeholder="https://..."
+                              className="w-full bg-[#0A0A0B] border border-white/10 rounded-xl p-3 text-white text-xs outline-none focus:border-[#C5A059] transition-all"
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1186,14 +1492,27 @@ export function Admin() {
           {activeTab === 'videos' && (
              <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <div className="flex justify-between items-center bg-[#141416] p-6 rounded-2xl border border-white/5">
-                   <h3 className="text-xl font-display italic text-white">Video Gallery</h3>
-                   <button 
-                    onClick={() => setShowAddVideo(!showAddVideo)}
-                    className="px-6 py-3 bg-[#C5A059] text-[#0A0A0B] rounded-xl font-bold flex items-center gap-2"
-                   >
-                      {showAddVideo ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                      {showAddVideo ? 'CANCEL' : 'ADD VIDEO'}
-                   </button>
+                   <h3 className="text-xl font-display italic text-white">{editingVideo ? 'Edit Video' : 'Video Gallery'}</h3>
+                   <div className="flex gap-4">
+                     <button 
+                      onClick={handleImportChannelContent}
+                      disabled={isImporting}
+                      className="px-6 py-3 bg-white/5 border border-white/10 rounded-xl font-bold flex items-center gap-2 text-white/60 hover:text-[#C5A059] hover:bg-[#C5A059]/10 transition-all text-xs"
+                     >
+                        {isImporting ? <RefreshCcw className="h-4 w-4 animate-spin text-[#C5A059]" /> : <Youtube className="h-4 w-4" />}
+                        {isImporting ? 'IMPORTING...' : 'IMPORT FROM CHANNEL'}
+                     </button>
+                     <button 
+                      onClick={() => {
+                        setShowAddVideo(!showAddVideo);
+                        if (showAddVideo) setEditingVideo(null);
+                      }}
+                      className="px-6 py-3 bg-[#C5A059] text-[#0A0A0B] rounded-xl font-bold flex items-center gap-2"
+                     >
+                        {showAddVideo ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                        {showAddVideo ? 'CANCEL' : 'ADD VIDEO'}
+                     </button>
+                   </div>
                 </div>
 
                 {showAddVideo && (
@@ -1238,27 +1557,52 @@ export function Admin() {
                        </div>
                     </div>
                     <button disabled={uploadProgress} type="submit" className="w-full btn-primary py-5">
-                      {uploadProgress ? 'PROCESSING...' : 'SAVE TO GALLERY'}
+                      {uploadProgress ? 'PROCESSING...' : (editingVideo ? 'UPDATE VIDEO' : 'SAVE TO GALLERY')}
                     </button>
                   </form>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                    {videos.map((video) => (
-                      <div key={video.id} className="bg-[#141416] p-6 rounded-3xl border border-white/5 flex flex-col group hover:border-white/20 transition-all">
-                        <div className="aspect-video bg-black rounded-2xl overflow-hidden mb-4 relative">
-                           <img src={video.thumbnailUrl || 'https://images.unsplash.com/photo-1544717297-fa95b9ee9623?auto=format&fit=crop&q=80&w=800'} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-50" />
+                      <div 
+                        key={video.id} 
+                        className="bg-[#141416] p-6 rounded-3xl border border-white/5 flex flex-col group hover:border-[#C5A059]/40 transition-all cursor-pointer"
+                        onClick={() => setSelectedVideo(video)}
+                      >
+                        <div className="aspect-video bg-black rounded-2xl overflow-hidden mb-4 relative group/thumb">
+                           <img src={video.thumbnailUrl || 'https://images.unsplash.com/photo-1544717297-fa95b9ee9623?auto=format&fit=crop&q=80&w=800'} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-50 group-hover:opacity-70 transition-all" />
                            <div className="absolute inset-0 flex items-center justify-center">
-                              <Play className="h-8 w-8 text-[#C5A059]" />
+                              <div className="h-12 w-12 bg-[#C5A059] rounded-full flex items-center justify-center scale-90 group-hover:scale-100 transition-transform shadow-2xl">
+                                <Play className="h-6 w-6 text-black fill-black ml-1" />
+                              </div>
                            </div>
                         </div>
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h4 className="text-white font-display italic text-lg">{video.title}</h4>
-                            <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.2em]">{video.type === 'youtube' ? 'YouTube' : 'Native'} Upload</p>
+                          <div className="flex justify-between items-start" onClick={e => e.stopPropagation()}>
+                            <div>
+                              <h4 className="text-white font-display italic text-lg">{video.title}</h4>
+                              <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.2em]">{video.url.includes('supabase') ? 'Direct Upload' : 'YouTube Stream'}</p>
+                            </div>
+                            <div className="flex gap-2">
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  startEditVideo(video);
+                                }}
+                                className="p-3 bg-white/5 border border-white/10 rounded-xl text-white/40 hover:text-[#C5A059] transition-all"
+                              >
+                                <Settings className="h-4 w-4" />
+                              </button>
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteVideo(video.id);
+                                }}
+                                className="p-3 bg-white/5 border border-white/10 rounded-xl text-white/40 hover:text-red-400 hover:bg-red-400/10 transition-all"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
                           </div>
-                          {/* Add delete button if needed */}
-                        </div>
                       </div>
                    ))}
                    {videos.length === 0 && !showAddVideo && (
@@ -1549,6 +1893,31 @@ export function Admin() {
           )}
         </div>
       </div>
+
+      {/* Video Preview Modal */}
+      {selectedVideo && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-8 bg-black/95 backdrop-blur-xl animate-in fade-in duration-300" onClick={() => setSelectedVideo(null)}>
+          <div className="relative w-full max-w-6xl aspect-video bg-[#0A0A0B] rounded-[40px] overflow-hidden border border-white/10 shadow-[0_0_100px_rgba(0,0,0,0.5)]" onClick={e => e.stopPropagation()}>
+             <button 
+              onClick={() => setSelectedVideo(null)}
+              className="absolute top-8 right-8 z-10 p-4 bg-black/50 border border-white/10 rounded-full text-white hover:bg-white/10 transition-all"
+             >
+               <X className="h-6 w-6" />
+             </button>
+             
+             {selectedVideo.url.includes('supabase') ? (
+               <video src={selectedVideo.url} controls autoPlay className="w-full h-full" />
+             ) : (
+               <iframe 
+                 src={getYouTubeEmbedUrl(selectedVideo.url)!} 
+                 className="w-full h-full"
+                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                 allowFullScreen
+               />
+             )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

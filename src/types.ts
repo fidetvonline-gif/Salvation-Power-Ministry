@@ -41,6 +41,7 @@ export interface FoundationProject {
 }
 
 export interface ChurchInfo {
+  id?: string;
   name: string;
   logoUrl?: string;
   address: string;
@@ -62,6 +63,7 @@ export interface ChurchInfo {
     instagram?: string;
     twitter?: string;
   };
+  founderImageUrl?: string;
 }
 
 export interface VideoGalleryItem {
@@ -80,4 +82,27 @@ export interface ImageGalleryItem {
   description?: string;
   url: string;
   createdAt: string;
+}
+
+export interface PrayerRequest {
+  id?: string;
+  name: string;
+  email: string;
+  request: string;
+  createdAt: string;
+}
+
+export interface Testimony {
+  id?: string;
+  name: string;
+  title: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface DonationGoal {
+  id?: string;
+  title: string;
+  currentAmount: number;
+  targetAmount: number;
 }

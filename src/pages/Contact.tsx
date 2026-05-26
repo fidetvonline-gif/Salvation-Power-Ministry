@@ -1,5 +1,7 @@
 import { motion } from 'motion/react';
-import { Mail, Phone, MapPin, Send, Instagram, Facebook, Youtube } from 'lucide-react';
+import { Mail, Phone, MapPin, Instagram, Facebook, Youtube } from 'lucide-react';
+import { PrayerRequestForm } from '../components/PrayerRequestForm';
+import { TestimonyForm } from '../components/TestimonyForm';
 
 export function Contact() {
   return (
@@ -60,41 +62,21 @@ export function Contact() {
             </div>
           </div>
 
-          {/* Contact Form */}
+          {/* Prayer Request Form */}
           <motion.div 
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="bg-white p-8 md:p-12 rounded-[40px] shadow-2xl border border-stone-100"
           >
-            <form className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-xs uppercase font-bold tracking-widest text-stone-500">Full Name</label>
-                  <input type="text" className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-3 outline-none focus:border-stone-900 transition-all" placeholder="John Doe" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs uppercase font-bold tracking-widest text-stone-500">Email Address</label>
-                  <input type="email" className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-3 outline-none focus:border-stone-900 transition-all" placeholder="john@example.com" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs uppercase font-bold tracking-widest text-stone-500">Subject</label>
-                <select className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-3 outline-none focus:border-stone-900 transition-all">
-                  <option>Prayer Request</option>
-                  <option>Testimony</option>
-                  <option>Inquiry</option>
-                  <option>Donation Inquiry</option>
-                  <option>Foundation Partnership</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs uppercase font-bold tracking-widest text-stone-500">Message</label>
-                <textarea rows={6} className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-3 outline-none focus:border-stone-900 transition-all" placeholder="How can we help you?"></textarea>
-              </div>
-              <button className="w-full bg-stone-900 text-white py-4 rounded-xl font-bold flex items-center justify-center hover:bg-stone-800 transition-all shadow-lg">
-                SEND MESSAGE <Send className="ml-2 h-4 w-4" />
-              </button>
-            </form>
+            <PrayerRequestForm />
+          </motion.div>
+
+          {/* Testimony Form */}
+          <motion.div 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="mt-12"
+          >
+            <TestimonyForm />
           </motion.div>
         </div>
       </section>

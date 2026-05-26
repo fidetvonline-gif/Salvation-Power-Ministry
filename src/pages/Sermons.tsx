@@ -3,6 +3,7 @@ import { Play, Search, Filter, Calendar, User, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { churchService } from '../services/churchService';
 import { Sermon } from '../types';
+import { getYouTubeEmbedUrl, getYouTubeThumbnail } from '../lib/video';
 
 export function Sermons() {
   const [sermons, setSermons] = useState<Sermon[]>([]);
@@ -24,21 +25,9 @@ export function Sermons() {
     fetchSermons();
   }, []);
 
-  const getEmbedUrl = (url: string | undefined | null) => {
-    if (!url) return null;
-    if (url.includes('youtube.com/embed') || url.includes('supabase')) return url;
-    const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
-    const match = url.match(regExp);
-    const videoId = (match && match[7].length === 11) ? match[7] : null;
-    return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
-  };
-
   const getThumbnail = (sermon: Sermon) => {
     if (sermon.videoUrl && !sermon.videoUrl.includes('supabase')) {
-       const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
-       const match = sermon.videoUrl.match(regExp);
-       const videoId = (match && match[7].length === 11) ? match[7] : null;
-       if (videoId) return `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+       return getYouTubeThumbnail(sermon.videoUrl) || `https://images.unsplash.com/photo-1544717297-fa95b9ee9623?auto=format&fit=crop&q=80&w=800`;
     }
     return `https://images.unsplash.com/photo-1544717297-fa95b9ee9623?auto=format&fit=crop&q=80&w=800`;
   };
@@ -47,6 +36,17 @@ export function Sermons() {
     s.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.speaker.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const getWatchUrl = (url: string | undefined | null) => {
+    if (!url) return '#';
+    if (url.includes('youtube.com') || url.includes('youtu.be')) return url;
+    if (url.includes('supabase')) return url;
+    // If it's just an ID
+    if (url.length === 11 && /^[0-9A-Za-z_-]{11}$/.test(url)) {
+      return `https://www.youtube.com/watch?v=${url}`;
+    }
+    return url;
+  };
 
   return (
     <div className="pt-20 min-h-screen bg-[#0A0A0B]">
@@ -126,11 +126,13 @@ export function Sermons() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-12 bg-[#0A0A0B]/95 backdrop-blur-xl"
+            onClick={() => setSelectedSermon(null)}
           >
             <motion.div 
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
+              onClick={e => e.stopPropagation()}
               className="relative w-full max-w-6xl bg-[#141416] border border-white/10 rounded-[32px] overflow-hidden shadow-2xl flex flex-col md:flex-row"
             >
               <button 
@@ -148,9 +150,9 @@ export function Sermons() {
                     autoPlay
                     className="w-full h-full object-contain"
                   />
-                ) : getEmbedUrl(selectedSermon.videoUrl) ? (
+                ) : getYouTubeEmbedUrl(selectedSermon.videoUrl) ? (
                   <iframe 
-                    src={getEmbedUrl(selectedSermon.videoUrl)!}
+                    src={getYouTubeEmbedUrl(selectedSermon.videoUrl)!}
                     className="w-full h-full"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -177,7 +179,16 @@ export function Sermons() {
                   <p className="text-white/40 font-light text-sm leading-relaxed italic">{selectedSermon.summary || 'No summary available for this message.'}</p>
                 </div>
 
-                <div className="pt-8 border-t border-white/5">
+                <div className="pt-8 border-t border-white/5 flex flex-col gap-4">
+                   <a 
+                    href={getWatchUrl(selectedSermon.videoUrl)} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-3 px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-xs font-bold text-white hover:bg-white/10 transition-all uppercase tracking-widest"
+                   >
+                     <img src="https://www.youtube.com/s/desktop/2821213f/img/favicon_32x32.png" className="w-4 h-4" alt="" />
+                     Watch on YouTube
+                   </a>
                    <p className="text-[8px] font-bold text-white/10 uppercase tracking-[0.4em]">Salvation Power Ministry Archive</p>
                 </div>
               </div>

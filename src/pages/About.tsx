@@ -1,7 +1,63 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ShieldCheck, Target, Heart, Users, Church } from 'lucide-react';
+import { ShieldCheck, Target, Heart, Users, Church, Image as ImageIcon, Camera } from 'lucide-react';
+import { churchService } from '../services/churchService';
+import { ChurchInfo } from '../types';
+import { supabase } from '../lib/supabase';
 
 export function About() {
+  const [churchInfo, setChurchInfo] = useState<ChurchInfo | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    churchService.getChurchInfo().then(setChurchInfo);
+    
+    // Check if user is admin
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const adminEmails = ['fidetvonline@gmail.com', 'fidelissibe@gmail.com'];
+      setIsAdmin(!!session?.user?.email && adminEmails.includes(session.user.email));
+    });
+  }, []);
+
+  const handleFounderImageUpdate = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploading(true);
+      console.log('Starting file upload for founder image...');
+      const url = await churchService.uploadFile(file);
+      console.log('File uploaded, updating church info...', url);
+      
+      const updatedInfo = await churchService.updateChurchInfo({ 
+        ...(churchInfo || {
+          name: 'The Redeemed Assemblies of God',
+          address: '',
+          phone: '',
+          email: '',
+          googleMapUrl: '',
+          serviceTimes: [],
+          accountDetails: { bankName: '', accountNumber: '', accountName: '' }
+        }), 
+        founderImageUrl: url 
+      });
+      
+      setChurchInfo(updatedInfo);
+      alert('Founder image updated successfully!');
+    } catch (err: any) {
+      console.error('Failed to update founder image:', err);
+      // More descriptive alert
+      let msg = err.message || 'Unknown error';
+      if (msg.includes('bucket') || msg.includes('Bucket')) {
+        msg = 'Storage bucket "assets" not found. Please ensure it is created in Supabase Storage and set to Public.';
+      }
+      alert(`Update failed: ${msg}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <div className="pt-20 bg-[#0A0A0B] min-h-screen">
       {/* Header */}
@@ -87,8 +143,29 @@ export function About() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
             <div className="lg:col-span-5 relative group">
               <div className="aspect-[4/5] bg-[#141416] border border-white/10 overflow-hidden relative grayscale-50 hover:grayscale-0 transition-all duration-700 rounded-[2rem]">
-                <img src="https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&q=80&w=1200" alt="Prophet Mbere Jackson" className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700" />
+                <img 
+                  src={churchInfo?.founderImageUrl || "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&q=80&w=1200"} 
+                  alt="Prophet Mbere Jackson" 
+                  className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700" 
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-transparent to-transparent"></div>
+                
+                {/* Admin Update Button */}
+                {isAdmin && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <label className="cursor-pointer bg-[#C5A059] text-[#0A0A0B] px-6 py-3 rounded-full font-bold flex items-center gap-2 transform hover:scale-105 transition-transform">
+                      <Camera className="h-4 w-4" />
+                      {uploading ? 'CHANGING...' : 'CHANGE PHOTO'}
+                      <input 
+                        type="file" 
+                        className="hidden" 
+                        accept="image/*" 
+                        onChange={handleFounderImageUpdate}
+                        disabled={uploading}
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
               <div className="absolute -bottom-8 -right-8 bg-[#C5A059] p-8 hidden md:block rounded-2xl shadow-2xl">
                  <span className="text-[10px] text-[#0A0A0B] font-bold uppercase tracking-widest block">FOUNDER & GENERAL</span>

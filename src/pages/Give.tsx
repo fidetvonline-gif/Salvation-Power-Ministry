@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Heart, PiggyBank, Briefcase, Globe, Info, HandHeart, CreditCard } from 'lucide-react';
 import { churchService } from '../services/churchService';
-import { ChurchInfo } from '../types';
+import { ChurchInfo, DonationGoal as DonationGoalType } from '../types';
+import { DonationGoal } from '../components/DonationGoal';
 
 export function Give() {
   const [selectedType, setSelectedType] = useState('General');
@@ -57,6 +58,8 @@ export function Give() {
               </button>
             ))}
           </div>
+          
+          <DonationGoal />
 
           <div className="bg-[#141416] p-12 border border-white/10 space-y-8 shadow-2xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:rotate-12 transition-transform">

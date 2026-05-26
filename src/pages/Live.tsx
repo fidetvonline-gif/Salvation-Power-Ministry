@@ -4,6 +4,8 @@ import { Video, Radio, Bell, Calendar, Clock, Share2, Users } from 'lucide-react
 import { churchService } from '../services/churchService';
 import { ChurchInfo } from '../types';
 
+import { getEmbedUrl } from '../lib/video';
+
 export function Live() {
   const [churchInfo, setChurchInfo] = useState<ChurchInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,12 +29,24 @@ export function Live() {
                     <div className="h-12 w-12 border-4 border-[#C5A059] border-t-transparent rounded-full animate-spin"></div>
                   </div>
                 ) : (churchInfo?.liveStreamUrl && churchInfo.liveStreamUrl.trim() !== '') ? (
-                  <iframe 
-                    src={churchInfo.liveStreamUrl}
-                    className="absolute inset-0 w-full h-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  ></iframe>
+                  <div className="w-full h-full relative group">
+                    <iframe 
+                      src={getEmbedUrl(churchInfo.liveStreamUrl)!}
+                      className="absolute inset-0 w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    ></iframe>
+                    <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                      <a 
+                        href={churchInfo.liveStreamUrl} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="px-6 py-3 bg-black/80 backdrop-blur-md border border-white/10 rounded-full text-[10px] font-bold text-white flex items-center gap-2 hover:bg-[#ff0000] transition-all"
+                      >
+                        VIEW ON YOUTUBE
+                      </a>
+                    </div>
+                  </div>
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center space-y-6 p-8 text-center">
                      <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center animate-pulse">
@@ -40,7 +54,7 @@ export function Live() {
                      </div>
                      <div className="space-y-4">
                        <h2 className="text-3xl font-display italic text-white leading-tight">Broadcast Offline</h2>
-                       <p className="text-white/30 text-[10px] max-w-md mx-auto uppercase tracking-widest font-bold">Join us for our next power service on Sunday @ 8:00 AM</p>
+                       <p className="text-white/30 text-[10px] max-w-md mx-auto uppercase tracking-widest font-bold">Join us for our next Prophetic Encounter on Wednesday @ 10:00 AM</p>
                      </div>
                   </div>
                 )}
@@ -49,7 +63,7 @@ export function Live() {
              <div className="mt-12 space-y-4">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-white/10 pb-8">
                    <div className="space-y-2">
-                      <h1 className="text-3xl md:text-4xl font-display italic text-white tracking-tight">Sunday Glory Service</h1>
+                      <h1 className="text-3xl md:text-4xl font-display italic text-white tracking-tight">Prophetic Encounter</h1>
                       <p className="text-[#C5A059] text-[10px] uppercase tracking-widest font-bold">UKANA ONUK HEADQUARTERS • PROPHET MBERE JACKSON</p>
                    </div>
                    <div className="flex items-center gap-8 text-[10px] text-white/30 uppercase tracking-widest font-bold font-mono">
@@ -100,15 +114,14 @@ export function Live() {
         <div className="max-w-4xl mx-auto space-y-16">
            <div className="text-center space-y-4">
               <span className="text-[#C5A059] text-[10px] uppercase tracking-[0.4em] font-bold">BROADCASTING</span>
-              <h2 className="text-4xl md:text-5xl font-display italic text-white tracking-tight leading-tight">Weekly Schedule</h2>
+              <h2 className="text-4xl md:text-5xl font-display italic text-white tracking-tight leading-tight">WEEKLY FELLOWSHIPS</h2>
            </div>
            
            <div className="grid grid-cols-1 gap-0 border-t border-l border-white/5">
               {[
-                { day: 'SUNDAY', time: '08:00 AM', name: 'Worship Service', icon: <Video className="h-5 w-5" /> },
-                { day: 'MONDAY', time: '05:00 AM', name: 'Command The Morning (Radio)', icon: <Radio className="h-5 w-5" /> },
-                { day: 'WEDNESDAY', time: '05:00 PM', name: 'Power Encounter', icon: <Video className="h-5 w-5" /> },
-                { day: 'FRIDAY', time: '10:00 PM', name: 'Monthly Night Vigil', icon: <Video className="h-5 w-5" /> },
+                { day: 'MONDAY', time: '09:00 AM - 12:00 PM', name: 'Counseling', icon: <Users className="h-5 w-5" /> },
+                { day: 'WEDNESDAY', time: '10:00 AM - 04:00 PM', name: 'Prophetic Encounter', icon: <Video className="h-5 w-5" /> },
+                { day: 'SATURDAY', time: '09:00 AM - 12:00 PM', name: 'Counseling', icon: <Users className="h-5 w-5" /> },
               ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between p-8 border-r border-b border-white/5 bg-transparent hover:bg-white/5 transition-all group">
                    <div className="flex items-center space-x-8">

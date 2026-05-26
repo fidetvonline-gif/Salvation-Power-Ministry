@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
 -- Ensure foundation_projects table and all columns exist
 CREATE TABLE IF NOT EXISTS foundation_projects (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -42,6 +44,12 @@ CREATE TABLE IF NOT EXISTS church_info (
 );
 
 ALTER TABLE church_info ADD COLUMN IF NOT EXISTS logo_url TEXT;
+ALTER TABLE church_info ADD COLUMN IF NOT EXISTS founder_image_url TEXT;
+ALTER TABLE church_info ADD COLUMN IF NOT EXISTS google_map_url TEXT;
+ALTER TABLE church_info ADD COLUMN IF NOT EXISTS live_stream_url TEXT;
+ALTER TABLE church_info ADD COLUMN IF NOT EXISTS youtube_api_key TEXT;
+ALTER TABLE church_info ADD COLUMN IF NOT EXISTS social_links JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE church_info ADD COLUMN IF NOT EXISTS service_times JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE church_info ADD COLUMN IF NOT EXISTS account_details JSONB DEFAULT '{"bankName": "", "accountNumber": "", "accountName": ""}'::jsonb;
 
 -- sermons table setup
@@ -95,6 +103,9 @@ CREATE TABLE IF NOT EXISTS video_gallery (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+ALTER TABLE video_gallery ADD COLUMN IF NOT EXISTS thumbnail_url TEXT;
+ALTER TABLE video_gallery ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
 -- image_gallery table setup
 CREATE TABLE IF NOT EXISTS image_gallery (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -103,6 +114,8 @@ CREATE TABLE IF NOT EXISTS image_gallery (
     url TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE image_gallery ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
 
 -- Enable RLS for everything
 ALTER TABLE foundation_projects ENABLE ROW LEVEL SECURITY;

@@ -3,16 +3,22 @@ import { motion } from 'motion/react';
 import { Play, Calendar, Heart, ArrowRight, Video, Bookmark } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { churchService } from '../services/churchService';
-import { Sermon, ChurchEvent, Devotional } from '../types';
+import { Sermon, ChurchEvent, Devotional, ChurchInfo, ImageGalleryItem } from '../types';
+import { TestimoniesDisplay } from '../components/TestimoniesDisplay';
+import { getYouTubeThumbnail } from '../lib/video';
 
 export function Home() {
   const [latestSermon, setLatestSermon] = useState<Sermon | null>(null);
   const [upcomingEvents, setUpcomingEvents] = useState<ChurchEvent[]>([]);
   const [devotional, setDevotional] = useState<Devotional | null>(null);
+  const [churchInfo, setChurchInfo] = useState<ChurchInfo | null>(null);
+  const [galleryImages, setGalleryImages] = useState<ImageGalleryItem[]>([]);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
+        churchService.getChurchInfo().then(setChurchInfo);
+
         const sermons = await churchService.getSermons(1);
         if (sermons.length > 0) setLatestSermon(sermons[0]);
 
@@ -21,6 +27,9 @@ export function Home() {
 
         const dev = await churchService.getLatestDevotional();
         setDevotional(dev);
+
+        const gallery = await churchService.getGalleryImages();
+        setGalleryImages(gallery.slice(0, 4));
       } catch (err) {
         console.error("Error fetching data:", err);
       }
@@ -43,7 +52,7 @@ export function Home() {
           {/* Subtle background image of the Apostle */}
           <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
             <img 
-              src="https://images.unsplash.com/photo-1542385151-efd582482345?auto=format&fit=crop&q=80&w=1200" 
+              src={churchInfo?.founderImageUrl || "https://images.unsplash.com/photo-1542385151-efd582482345?auto=format&fit=crop&q=80&w=1200"} 
               className="w-full h-full object-cover grayscale"
               alt=""
             />
@@ -66,7 +75,7 @@ export function Home() {
               </p>
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-full border border-[#C5A059]/30 overflow-hidden bg-white/5">
-                  <img src="https://images.unsplash.com/photo-1542385151-efd582482345?auto=format&fit=crop&q=80&w=100" className="w-full h-full object-cover" alt="Mbere Jackson" />
+                  <img src={churchInfo?.founderImageUrl || "https://images.unsplash.com/photo-1542385151-efd582482345?auto=format&fit=crop&q=80&w=100"} className="w-full h-full object-cover" alt="Mbere Jackson" />
                 </div>
                 <p className="text-[10px] uppercase tracking-widest font-bold text-white/30">— Prophet, Evang. Mbere Jackson</p>
               </div>
@@ -113,11 +122,12 @@ export function Home() {
           <div className="flex-1 p-10 bg-[#0A0A0B] border-b border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-8 items-center">
             <div>
               <h3 className="text-[#C5A059] text-[10px] uppercase tracking-widest mb-6 font-bold flex items-center">
-                <span className="w-8 h-px bg-[#C5A059] mr-3"></span> SERVICE TIMES
+                <span className="w-8 h-px bg-[#C5A059] mr-3"></span> WEEKLY FELLOWSHIPS
               </h3>
               <ul className="text-[11px] space-y-4 text-white/60 font-medium">
-                <li><span className="text-white block font-bold mb-1 uppercase tracking-wider">Sunday Celebration</span> 08:00 AM • Main Sanctuary</li>
-                <li><span className="text-white block font-bold mb-1 uppercase tracking-wider">Mid-Week Prayer</span> Wed • 06:00 PM</li>
+                <li><span className="text-white block font-bold mb-1 uppercase tracking-wider">Counseling</span> Mondays • Morning Sessions</li>
+                <li><span className="text-white block font-bold mb-1 uppercase tracking-wider">Prophetic Encounter</span> Wednesdays • 10:00 AM - 04:00 PM</li>
+                <li><span className="text-white block font-bold mb-1 uppercase tracking-wider">Counseling</span> Saturdays • Morning Sessions</li>
               </ul>
             </div>
             <div className="sm:border-l border-white/10 sm:pl-8">
@@ -160,7 +170,7 @@ export function Home() {
           <div className="w-full md:w-1/2">
              <div className="aspect-video bg-[#141416] border border-white/10 relative overflow-hidden group rounded-3xl">
                 <img 
-                  src="https://images.unsplash.com/photo-1544717305-27a734ef1904?auto=format&fit=crop&q=80&w=1200" 
+                  src={(latestSermon?.videoUrl && !latestSermon.videoUrl.includes('supabase')) ? (getYouTubeThumbnail(latestSermon.videoUrl) || "https://images.unsplash.com/photo-1544717305-27a734ef1904?auto=format&fit=crop&q=80&w=1200") : "https://images.unsplash.com/photo-1544717305-27a734ef1904?auto=format&fit=crop&q=80&w=1200"} 
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover opacity-60 transition-all duration-700 group-hover:scale-105 group-hover:opacity-80"
                 />
@@ -182,6 +192,55 @@ export function Home() {
             <div className="pt-4">
               <Link to="/sermons" className="btn-secondary inline-block">VIEW ALL SERMONS</Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonies Section */}
+      <TestimoniesDisplay />
+
+      {/* Visual Archive Preview */}
+      <section className="py-24 px-8 bg-[#141416]/30 border-b border-white/10">
+        <div className="max-w-7xl mx-auto space-y-16">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-8">
+            <div className="space-y-4">
+              <span className="text-[#C5A059] text-[10px] uppercase font-bold tracking-[0.4em]">VISUAL ARCHIVE</span>
+              <h2 className="text-4xl md:text-6xl font-display italic text-white tracking-tight">Gallery</h2>
+            </div>
+            <Link to="/gallery" className="btn-secondary">EXPLORE ALL MEDIA</Link>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {galleryImages.length > 0 ? (
+              galleryImages.map((image, i) => (
+                <motion.div
+                  key={image.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.1 }}
+                  viewport={{ once: true }}
+                >
+                  <Link to="/gallery" className="aspect-square block bg-[#141416] border border-white/10 rounded-[32px] overflow-hidden group relative">
+                    <img 
+                      src={image.url} 
+                      alt={image.title || 'Church Gallery Image'} 
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-all duration-700 group-hover:scale-110"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&q=80&w=800';
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-6">
+                      <p className="text-white font-display italic text-lg truncate">{image.title || 'Church Life'}</p>
+                    </div>
+                  </Link>
+                </motion.div>
+              ))
+            ) : (
+              [1, 2, 3, 4].map(i => (
+                <div key={i} className="aspect-square bg-[#141416] border border-white/5 rounded-[32px] animate-pulse"></div>
+              ))
+            )}
           </div>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { Sermon, ChurchEvent, Devotional, FoundationProject, ChurchInfo, VideoGalleryItem, ImageGalleryItem } from '../types';
+import { Sermon, ChurchEvent, Devotional, FoundationProject, ChurchInfo, VideoGalleryItem, ImageGalleryItem, PrayerRequest, Testimony, DonationGoal } from '../types';
 
 // Helper to convert snake_case DB object to camelCase frontend object
 const mapSermonFromDB = (data: any): Sermon => ({
@@ -97,8 +97,7 @@ const mapVideoToDB = (video: Partial<VideoGalleryItem>) => ({
   description: video.description,
   url: video.url,
   type: video.type,
-  thumbnail_url: video.thumbnailUrl,
-  created_at: video.createdAt
+  thumbnail_url: video.thumbnailUrl
 });
 
 const mapImageGalleryFromDB = (data: any): ImageGalleryItem => ({
@@ -112,11 +111,52 @@ const mapImageGalleryFromDB = (data: any): ImageGalleryItem => ({
 const mapImageGalleryToDB = (item: Partial<ImageGalleryItem>) => ({
   title: item.title,
   description: item.description,
-  url: item.url,
-  created_at: item.createdAt
+  url: item.url
+});
+
+const mapPrayerRequestFromDB = (data: any): PrayerRequest => ({
+  id: data.id,
+  name: data.name,
+  email: data.email,
+  request: data.request,
+  createdAt: data.created_at
+});
+
+const mapPrayerRequestToDB = (prayerRequest: Partial<PrayerRequest>) => ({
+  name: prayerRequest.name,
+  email: prayerRequest.email,
+  request: prayerRequest.request
+});
+
+const mapTestimonyFromDB = (data: any): Testimony => ({
+  id: data.id,
+  name: data.name,
+  title: data.title,
+  body: data.body,
+  createdAt: data.created_at
+});
+
+const mapTestimonyToDB = (testimony: Partial<Testimony>) => ({
+  name: testimony.name,
+  title: testimony.title,
+  body: testimony.body
+});
+
+const mapDonationGoalFromDB = (data: any): DonationGoal => ({
+  id: data.id,
+  title: data.title,
+  currentAmount: data.current_amount,
+  targetAmount: data.target_amount
+});
+
+const mapDonationGoalToDB = (goal: Partial<DonationGoal>) => ({
+  title: goal.title,
+  current_amount: goal.currentAmount,
+  target_amount: goal.targetAmount
 });
 
 const mapChurchInfoFromDB = (data: any): ChurchInfo => ({
+  id: data.id,
   name: data.name,
   logoUrl: data.logo_url,
   address: data.address,
@@ -127,7 +167,8 @@ const mapChurchInfoFromDB = (data: any): ChurchInfo => ({
   liveStreamUrl: data.live_stream_url,
   youtubeApiKey: data.youtube_api_key,
   accountDetails: data.account_details || { bankName: '', accountNumber: '', accountName: '' },
-  socialLinks: data.social_links
+  socialLinks: data.social_links,
+  founderImageUrl: data.founder_image_url
 });
 
 const mapChurchInfoToDB = (info: Partial<ChurchInfo>) => ({
@@ -141,7 +182,8 @@ const mapChurchInfoToDB = (info: Partial<ChurchInfo>) => ({
   live_stream_url: info.liveStreamUrl,
   youtube_api_key: info.youtubeApiKey,
   account_details: info.accountDetails,
-  social_links: info.socialLinks
+  social_links: info.socialLinks,
+  founder_image_url: info.founderImageUrl
 });
 
 export const churchService = {
@@ -336,14 +378,21 @@ export const churchService = {
   },
 
   async updateChurchInfo(updates: Partial<ChurchInfo>) {
-    const existing = await this.getChurchInfo();
+    const { data: existing, error: fetchError } = await supabase
+      .from('church_info')
+      .select('id')
+      .limit(1)
+      .maybeSingle();
+
+    if (fetchError) throw fetchError;
+    
     const payload = mapChurchInfoToDB(updates);
     
     if (existing) {
       const { data, error } = await supabase
         .from('church_info')
         .update(payload)
-        .eq('id', (existing as any).id)
+        .eq('id', existing.id)
         .select()
         .single();
       if (error) throw error;
@@ -351,7 +400,10 @@ export const churchService = {
     } else {
       const { data, error } = await supabase
         .from('church_info')
-        .insert([payload])
+        .insert([{
+          ...payload,
+          name: payload.name || 'The Redeemed Assemblies of God'
+        }])
         .select()
         .single();
       if (error) throw error;
@@ -370,10 +422,20 @@ export const churchService = {
   },
 
   async addVideo(video: Omit<VideoGalleryItem, 'id' | 'createdAt'>) {
-    const payload = mapVideoToDB({ ...video, createdAt: new Date().toISOString() });
     const { data, error } = await supabase
       .from('video_gallery')
-      .insert([payload])
+      .insert([mapVideoToDB(video)])
+      .select()
+      .single();
+    if (error) throw error;
+    return mapVideoFromDB(data);
+  },
+
+  async updateVideo(id: string, updates: Partial<VideoGalleryItem>) {
+    const { data, error } = await supabase
+      .from('video_gallery')
+      .update(mapVideoToDB(updates))
+      .eq('id', id)
       .select()
       .single();
     if (error) throw error;
@@ -399,10 +461,9 @@ export const churchService = {
   },
 
   async addGalleryImage(image: Omit<ImageGalleryItem, 'id' | 'createdAt'>) {
-    const payload = mapImageGalleryToDB({ ...image, createdAt: new Date().toISOString() });
     const { data, error } = await supabase
       .from('image_gallery')
-      .insert([payload])
+      .insert([mapImageGalleryToDB(image)])
       .select()
       .single();
     if (error) throw error;
@@ -415,6 +476,95 @@ export const churchService = {
       .delete()
       .eq('id', id);
     if (error) throw error;
+  },
+
+  // Prayer Requests
+  async addPrayerRequest(request: Omit<PrayerRequest, 'id' | 'createdAt'>) {
+    const { data, error } = await supabase
+      .from('prayer_requests')
+      .insert([mapPrayerRequestToDB(request)])
+      .select()
+      .single();
+    if (error) throw error;
+    return mapPrayerRequestFromDB(data);
+  },
+
+  async addTestimony(testimony: Omit<Testimony, 'id' | 'createdAt'>) {
+    const { data, error } = await supabase
+      .from('testimonies')
+      .insert([mapTestimonyToDB(testimony)])
+      .select()
+      .single();
+    if (error) throw error;
+    return mapTestimonyFromDB(data);
+  },
+
+  async getTestimonies(limitCount = 5) {
+    const { data, error } = await supabase
+      .from('testimonies')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limitCount);
+      
+    if (error) {
+      console.error('Error fetching testimonies:', error);
+      return [];
+    }
+    return (data || []).map(mapTestimonyFromDB);
+  },
+
+  async getPrayerRequests() {
+    const { data, error } = await supabase
+      .from('prayer_requests')
+      .select('*')
+      .order('created_at', { ascending: false });
+      
+    if (error) {
+      console.error('Error fetching prayer requests:', error);
+      return [];
+    }
+    return (data || []).map(mapPrayerRequestFromDB);
+  },
+
+  async deletePrayerRequest(id: string) {
+    const { error } = await supabase
+      .from('prayer_requests')
+      .delete()
+      .eq('id', id);
+    if (error) throw error;
+  },
+
+  async deleteTestimony(id: string) {
+    const { error } = await supabase
+      .from('testimonies')
+      .delete()
+      .eq('id', id);
+    if (error) throw error;
+  },
+
+  async getDonationGoal() {
+    const { data, error } = await supabase
+      .from('donation_goal')
+      .select('*')
+      .limit(1)
+      .maybeSingle();
+      
+    if (error) {
+      console.error('Error fetching donation goal:', error);
+      return null;
+    }
+    return data ? mapDonationGoalFromDB(data) : null;
+  },
+
+  async updateDonationGoal(id: string, updates: Partial<DonationGoal>) {
+    const { data, error } = await supabase
+      .from('donation_goal')
+      .update(mapDonationGoalToDB(updates))
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    return mapDonationGoalFromDB(data);
   },
 
   // Storage
